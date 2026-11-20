@@ -8,6 +8,7 @@ import tn.esprit.autoloc.web.dto.EquipementRequestDTO;
 import tn.esprit.autoloc.web.dto.EquipementResponseDTO;
 import tn.esprit.autoloc.web.exception.ConflictException;
 import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.EquipementMapper;
 
 import java.util.List;
 
@@ -16,19 +17,22 @@ import java.util.List;
 public class EquipementService {
 
     private final EquipementRepository equipementRepository;
+    private final EquipementMapper equipementMapper;
 
-    public EquipementService(EquipementRepository equipementRepository) {
+    public EquipementService(EquipementRepository equipementRepository,
+                             EquipementMapper equipementMapper) {
         this.equipementRepository = equipementRepository;
+        this.equipementMapper = equipementMapper;
     }
 
     public List<EquipementResponseDTO> findAll() {
         return equipementRepository.findAll().stream()
-                .map(EquipementResponseDTO::from)
+                .map(equipementMapper::toResponse)
                 .toList();
     }
 
     public EquipementResponseDTO findById(Long id) {
-        return EquipementResponseDTO.from(getEntity(id));
+        return equipementMapper.toResponse(getEntity(id));
     }
 
     @Transactional
@@ -38,9 +42,8 @@ public class EquipementService {
             throw new ConflictException("Un équipement avec ce libellé existe déjà");
         }
 
-        Equipement equipement = new Equipement();
-        equipement.setLibelle(libelle);
-        return EquipementResponseDTO.from(equipementRepository.save(equipement));
+        Equipement equipement = equipementMapper.toEntity(dto);
+        return equipementMapper.toResponse(equipementRepository.save(equipement));
     }
 
     @Transactional
@@ -52,8 +55,8 @@ public class EquipementService {
             throw new ConflictException("Un équipement avec ce libellé existe déjà");
         }
 
-        equipement.setLibelle(libelle);
-        return EquipementResponseDTO.from(equipementRepository.save(equipement));
+        equipementMapper.updateEntity(dto, equipement);
+        return equipementMapper.toResponse(equipementRepository.save(equipement));
     }
 
     @Transactional

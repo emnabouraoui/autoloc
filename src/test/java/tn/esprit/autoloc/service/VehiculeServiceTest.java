@@ -14,6 +14,7 @@ import tn.esprit.autoloc.repository.AgenceRepository;
 import tn.esprit.autoloc.repository.EquipementRepository;
 import tn.esprit.autoloc.repository.VehiculeRepository;
 import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.VehiculeMapper;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -39,6 +40,9 @@ class VehiculeServiceTest {
 
     @Mock
     private JournalisationService journalisationService;
+
+    @Mock
+    private VehiculeMapper vehiculeMapper;
 
     @InjectMocks
     private VehiculeService vehiculeService;

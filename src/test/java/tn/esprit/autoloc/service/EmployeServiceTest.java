@@ -11,6 +11,7 @@ import tn.esprit.autoloc.domain.RoleEmploye;
 import tn.esprit.autoloc.repository.AgenceRepository;
 import tn.esprit.autoloc.repository.EmployeRepository;
 import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.EmployeMapper;
 
 import java.util.Optional;
 
@@ -27,6 +28,9 @@ class EmployeServiceTest {
 
     @Mock
     private AgenceRepository agenceRepository;
+
+    @Mock
+    private EmployeMapper employeMapper;
 
     @InjectMocks
     private EmployeService employeService;

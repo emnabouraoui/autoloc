@@ -15,6 +15,7 @@ import tn.esprit.autoloc.web.dto.ReservationResponseDTO;
 import tn.esprit.autoloc.web.exception.BusinessRuleException;
 import tn.esprit.autoloc.web.exception.ConflictException;
 import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.ReservationMapper;
 
 import java.util.List;
 
@@ -28,23 +29,26 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final ClientRepository clientRepository;
     private final VehiculeRepository vehiculeRepository;
+    private final ReservationMapper reservationMapper;
 
     public ReservationService(ReservationRepository reservationRepository,
                               ClientRepository clientRepository,
-                              VehiculeRepository vehiculeRepository) {
+                              VehiculeRepository vehiculeRepository,
+                              ReservationMapper reservationMapper) {
         this.reservationRepository = reservationRepository;
         this.clientRepository = clientRepository;
         this.vehiculeRepository = vehiculeRepository;
+        this.reservationMapper = reservationMapper;
     }
 
     public List<ReservationResponseDTO> findAll() {
         return reservationRepository.findAll().stream()
-                .map(ReservationResponseDTO::from)
+                .map(reservationMapper::toResponse)
                 .toList();
     }
 
     public ReservationResponseDTO findById(Long id) {
-        return ReservationResponseDTO.from(getEntity(id));
+        return reservationMapper.toResponse(getEntity(id));
     }
 
     @Transactional
@@ -54,9 +58,10 @@ public class ReservationService {
         Vehicule vehicule = getVehicule(dto.vehiculeId());
         checkAvailability(vehicule, dto, null);
 
-        Reservation reservation = new Reservation();
-        apply(reservation, dto, client, vehicule);
-        return ReservationResponseDTO.from(reservationRepository.save(reservation));
+        Reservation reservation = reservationMapper.toEntity(dto);
+        reservation.setClient(client);
+        reservation.setVehicule(vehicule);
+        return reservationMapper.toResponse(reservationRepository.save(reservation));
     }
 
     @Transactional
@@ -67,8 +72,10 @@ public class ReservationService {
         Vehicule vehicule = getVehicule(dto.vehiculeId());
         checkAvailability(vehicule, dto, id);
 
-        apply(reservation, dto, client, vehicule);
-        return ReservationResponseDTO.from(reservationRepository.save(reservation));
+        reservationMapper.updateEntity(dto, reservation);
+        reservation.setClient(client);
+        reservation.setVehicule(vehicule);
+        return reservationMapper.toResponse(reservationRepository.save(reservation));
     }
 
     @Transactional
@@ -115,13 +122,5 @@ public class ReservationService {
         if (overlapping > 0) {
             throw new ConflictException("Le véhicule est déjà réservé sur cette période");
         }
-    }
-
-    private void apply(Reservation reservation, ReservationRequestDTO dto, Client client, Vehicule vehicule) {
-        reservation.setDateDebut(dto.dateDebut());
-        reservation.setDateFin(dto.dateFin());
-        reservation.setStatut(dto.statut());
-        reservation.setClient(client);
-        reservation.setVehicule(vehicule);
     }
 }

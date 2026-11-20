@@ -14,13 +14,14 @@ The project is built as a layered Spring Boot application and comes with an impo
 - springdoc-openapi 3.1.1 (Swagger UI / OpenAPI 3)
 - MySQL 8
 - Lombok
+- MapStruct 1.6.3 (DTO ↔ entity mapping)
 - Maven Wrapper
 - Postman / Newman for API tests
 
 ## Features
 
 - CRUD REST API for 9 resources
-- Request/response DTOs with Bean Validation
+- Request/response DTOs with Bean Validation and MapStruct mapping
 - Layered architecture: `Controller → Service → Repository → Entity`
 - Consistent JSON error responses for `400`, `404`, `405`, `409`, `415`, and `500`
 - Reservation business rules:
@@ -48,6 +49,7 @@ src/main/java/tn/esprit/autoloc/
 └── web/
     ├── controller/          # REST controllers
     ├── dto/                 # Request/response DTOs
+    ├── mapper/              # MapStruct DTO ↔ entity mappers
     └── exception/           # Global error handling
 
 docs/

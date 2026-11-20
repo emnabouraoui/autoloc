@@ -9,6 +9,7 @@ import tn.esprit.autoloc.repository.EmployeRepository;
 import tn.esprit.autoloc.web.dto.EmployeRequestDTO;
 import tn.esprit.autoloc.web.dto.EmployeResponseDTO;
 import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.EmployeMapper;
 
 import java.util.List;
 
@@ -18,34 +19,39 @@ public class EmployeService {
 
     private final EmployeRepository employeRepository;
     private final AgenceRepository agenceRepository;
+    private final EmployeMapper employeMapper;
 
-    public EmployeService(EmployeRepository employeRepository, AgenceRepository agenceRepository) {
+    public EmployeService(EmployeRepository employeRepository,
+                          AgenceRepository agenceRepository,
+                          EmployeMapper employeMapper) {
         this.employeRepository = employeRepository;
         this.agenceRepository = agenceRepository;
+        this.employeMapper = employeMapper;
     }
 
     public List<EmployeResponseDTO> findAll() {
         return employeRepository.findAll().stream()
-                .map(EmployeResponseDTO::from)
+                .map(employeMapper::toResponse)
                 .toList();
     }
 
     public EmployeResponseDTO findById(Long id) {
-        return EmployeResponseDTO.from(getEntity(id));
+        return employeMapper.toResponse(getEntity(id));
     }
 
     @Transactional
     public EmployeResponseDTO create(EmployeRequestDTO dto) {
-        Employe employe = new Employe();
-        apply(employe, dto);
-        return EmployeResponseDTO.from(employeRepository.save(employe));
+        Employe employe = employeMapper.toEntity(dto);
+        employe.setAgence(getAgence(dto.agenceId()));
+        return employeMapper.toResponse(employeRepository.save(employe));
     }
 
     @Transactional
     public EmployeResponseDTO update(Long id, EmployeRequestDTO dto) {
         Employe employe = getEntity(id);
-        apply(employe, dto);
-        return EmployeResponseDTO.from(employeRepository.save(employe));
+        employeMapper.updateEntity(dto, employe);
+        employe.setAgence(getAgence(dto.agenceId()));
+        return employeMapper.toResponse(employeRepository.save(employe));
     }
 
     @Transactional
@@ -84,12 +90,5 @@ public class EmployeService {
     private Agence getAgence(Long id) {
         return agenceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Agence", id));
-    }
-
-    private void apply(Employe employe, EmployeRequestDTO dto) {
-        employe.setNom(dto.nom().trim());
-        employe.setPrenom(dto.prenom().trim());
-        employe.setRole(dto.role());
-        employe.setAgence(getAgence(dto.agenceId()));
     }
 }

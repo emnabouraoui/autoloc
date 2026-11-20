@@ -12,6 +12,7 @@ import tn.esprit.autoloc.web.dto.VehiculeRequestDTO;
 import tn.esprit.autoloc.web.dto.VehiculeResponseDTO;
 import tn.esprit.autoloc.web.exception.ConflictException;
 import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.VehiculeMapper;
 
 import java.util.HashSet;
 import java.util.List;
@@ -26,27 +27,30 @@ public class VehiculeService {
     private final EquipementRepository equipementRepository;
     private final VehiculeValidator vehiculeValidator;
     private final JournalisationService journalisationService;
+    private final VehiculeMapper vehiculeMapper;
 
     public VehiculeService(VehiculeRepository vehiculeRepository,
                            AgenceRepository agenceRepository,
                            EquipementRepository equipementRepository,
                            VehiculeValidator vehiculeValidator,
-                           JournalisationService journalisationService) {
+                           JournalisationService journalisationService,
+                           VehiculeMapper vehiculeMapper) {
         this.vehiculeRepository = vehiculeRepository;
         this.agenceRepository = agenceRepository;
         this.equipementRepository = equipementRepository;
         this.vehiculeValidator = vehiculeValidator;
         this.journalisationService = journalisationService;
+        this.vehiculeMapper = vehiculeMapper;
     }
 
     public List<VehiculeResponseDTO> findAll() {
         return vehiculeRepository.findAll().stream()
-                .map(VehiculeResponseDTO::from)
+                .map(vehiculeMapper::toResponse)
                 .toList();
     }
 
     public VehiculeResponseDTO findById(Long id) {
-        return VehiculeResponseDTO.from(getEntity(id));
+        return vehiculeMapper.toResponse(getEntity(id));
     }
 
     @Transactional
@@ -58,11 +62,11 @@ public class VehiculeService {
             throw new ConflictException("Un véhicule avec cette immatriculation existe déjà");
         }
 
-        Vehicule vehicule = new Vehicule();
-        apply(vehicule, dto);
+        Vehicule vehicule = vehiculeMapper.toEntity(dto);
+        applyRelations(vehicule, dto);
         Vehicule saved = vehiculeRepository.save(vehicule);
         journalisationService.journaliserCreationVehicule(saved.getIdVehicule(), saved.getImmatriculation());
-        return VehiculeResponseDTO.from(saved);
+        return vehiculeMapper.toResponse(saved);
     }
 
     @Transactional
@@ -76,10 +80,11 @@ public class VehiculeService {
             throw new ConflictException("Un véhicule avec cette immatriculation existe déjà");
         }
 
-        apply(vehicule, dto);
+        vehiculeMapper.updateEntity(dto, vehicule);
+        applyRelations(vehicule, dto);
         Vehicule saved = vehiculeRepository.save(vehicule);
         journalisationService.journaliserModificationVehicule(saved.getIdVehicule(), saved.getImmatriculation());
-        return VehiculeResponseDTO.from(saved);
+        return vehiculeMapper.toResponse(saved);
     }
 
     @Transactional
@@ -158,14 +163,7 @@ public class VehiculeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Equipement", id));
     }
 
-    private void apply(Vehicule vehicule, VehiculeRequestDTO dto) {
-        vehicule.setImmatriculation(dto.immatriculation().trim());
-        vehicule.setMarque(dto.marque().trim());
-        vehicule.setModele(dto.modele().trim());
-        vehicule.setCategorie(dto.categorie());
-        vehicule.setTarifJournalier(dto.tarifJournalier());
-        vehicule.setStatut(dto.statut());
-
+    private void applyRelations(Vehicule vehicule, VehiculeRequestDTO dto) {
         if (dto.agenceId() == null) {
             vehicule.setAgence(null);
         } else {

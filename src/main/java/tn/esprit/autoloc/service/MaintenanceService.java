@@ -10,6 +10,7 @@ import tn.esprit.autoloc.web.dto.MaintenanceRequestDTO;
 import tn.esprit.autoloc.web.dto.MaintenanceResponseDTO;
 import tn.esprit.autoloc.web.exception.BusinessRuleException;
 import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.MaintenanceMapper;
 
 import java.util.List;
 
@@ -19,29 +20,33 @@ public class MaintenanceService {
 
     private final MaintenanceRepository maintenanceRepository;
     private final VehiculeRepository vehiculeRepository;
+    private final MaintenanceMapper maintenanceMapper;
 
-    public MaintenanceService(MaintenanceRepository maintenanceRepository, VehiculeRepository vehiculeRepository) {
+    public MaintenanceService(MaintenanceRepository maintenanceRepository,
+                              VehiculeRepository vehiculeRepository,
+                              MaintenanceMapper maintenanceMapper) {
         this.maintenanceRepository = maintenanceRepository;
         this.vehiculeRepository = vehiculeRepository;
+        this.maintenanceMapper = maintenanceMapper;
     }
 
     public List<MaintenanceResponseDTO> findAll() {
         return maintenanceRepository.findAll().stream()
-                .map(MaintenanceResponseDTO::from)
+                .map(maintenanceMapper::toResponse)
                 .toList();
     }
 
     public MaintenanceResponseDTO findById(Long id) {
-        return MaintenanceResponseDTO.from(getEntity(id));
+        return maintenanceMapper.toResponse(getEntity(id));
     }
 
     @Transactional
     public MaintenanceResponseDTO create(MaintenanceRequestDTO dto) {
         validateDates(dto);
         Vehicule vehicule = getVehicule(dto.vehiculeId());
-        Maintenance maintenance = new Maintenance();
-        apply(maintenance, dto, vehicule);
-        return MaintenanceResponseDTO.from(maintenanceRepository.save(maintenance));
+        Maintenance maintenance = maintenanceMapper.toEntity(dto);
+        maintenance.setVehicule(vehicule);
+        return maintenanceMapper.toResponse(maintenanceRepository.save(maintenance));
     }
 
     @Transactional
@@ -49,8 +54,9 @@ public class MaintenanceService {
         validateDates(dto);
         Maintenance maintenance = getEntity(id);
         Vehicule vehicule = getVehicule(dto.vehiculeId());
-        apply(maintenance, dto, vehicule);
-        return MaintenanceResponseDTO.from(maintenanceRepository.save(maintenance));
+        maintenanceMapper.updateEntity(dto, maintenance);
+        maintenance.setVehicule(vehicule);
+        return maintenanceMapper.toResponse(maintenanceRepository.save(maintenance));
     }
 
     @Transactional
@@ -72,12 +78,5 @@ public class MaintenanceService {
         if (dto.dateFin() != null && dto.dateFin().isBefore(dto.dateDebut())) {
             throw new BusinessRuleException("La date de fin doit être postérieure ou égale à la date de début");
         }
-    }
-
-    private void apply(Maintenance maintenance, MaintenanceRequestDTO dto, Vehicule vehicule) {
-        maintenance.setDateDebut(dto.dateDebut());
-        maintenance.setDateFin(dto.dateFin());
-        maintenance.setDescription(dto.description() == null ? null : dto.description().trim());
-        maintenance.setVehicule(vehicule);
     }
 }

@@ -1,7 +1,5 @@
 package tn.esprit.autoloc.web.dto;
 
-import tn.esprit.autoloc.domain.Client;
-
 import java.time.LocalDate;
 
 public record ClientResponseDTO(
@@ -13,15 +11,4 @@ public record ClientResponseDTO(
         String numPermis,
         LocalDate dateInscription
 ) {
-    public static ClientResponseDTO from(Client client) {
-        return new ClientResponseDTO(
-                client.getIdClient(),
-                client.getNom(),
-                client.getPrenom(),
-                client.getEmail(),
-                client.getTelephone(),
-                client.getNumPermis(),
-                client.getDateInscription()
-        );
-    }
 }

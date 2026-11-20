@@ -8,6 +8,7 @@ import tn.esprit.autoloc.web.dto.ClientRequestDTO;
 import tn.esprit.autoloc.web.dto.ClientResponseDTO;
 import tn.esprit.autoloc.web.exception.ConflictException;
 import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.ClientMapper;
 
 import java.util.List;
 
@@ -16,35 +17,36 @@ import java.util.List;
 public class ClientService {
 
     private final ClientRepository clientRepository;
+    private final ClientMapper clientMapper;
 
-    public ClientService(ClientRepository clientRepository) {
+    public ClientService(ClientRepository clientRepository, ClientMapper clientMapper) {
         this.clientRepository = clientRepository;
+        this.clientMapper = clientMapper;
     }
 
     public List<ClientResponseDTO> findAll() {
         return clientRepository.findAll().stream()
-                .map(ClientResponseDTO::from)
+                .map(clientMapper::toResponse)
                 .toList();
     }
 
     public ClientResponseDTO findById(Long id) {
-        return ClientResponseDTO.from(getEntity(id));
+        return clientMapper.toResponse(getEntity(id));
     }
 
     @Transactional
     public ClientResponseDTO create(ClientRequestDTO dto) {
         validateUniqueness(dto, null);
-        Client client = new Client();
-        apply(client, dto);
-        return ClientResponseDTO.from(clientRepository.save(client));
+        Client client = clientMapper.toEntity(dto);
+        return clientMapper.toResponse(clientRepository.save(client));
     }
 
     @Transactional
     public ClientResponseDTO update(Long id, ClientRequestDTO dto) {
         Client client = getEntity(id);
         validateUniqueness(dto, client);
-        apply(client, dto);
-        return ClientResponseDTO.from(clientRepository.save(client));
+        clientMapper.updateEntity(dto, client);
+        return clientMapper.toResponse(clientRepository.save(client));
     }
 
     @Transactional
@@ -69,14 +71,5 @@ public class ClientService {
                 && clientRepository.existsByNumPermisIgnoreCase(numPermis)) {
             throw new ConflictException("Un client avec ce numéro de permis existe déjà");
         }
-    }
-
-    private void apply(Client client, ClientRequestDTO dto) {
-        client.setNom(dto.nom().trim());
-        client.setPrenom(dto.prenom().trim());
-        client.setEmail(dto.email().trim());
-        client.setTelephone(dto.telephone() == null ? null : dto.telephone().trim());
-        client.setNumPermis(dto.numPermis().trim());
-        client.setDateInscription(dto.dateInscription());
     }
 }

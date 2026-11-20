@@ -11,6 +11,7 @@ import tn.esprit.autoloc.web.dto.ContratResponseDTO;
 import tn.esprit.autoloc.web.exception.BusinessRuleException;
 import tn.esprit.autoloc.web.exception.ConflictException;
 import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.ContratMapper;
 
 import java.util.List;
 
@@ -20,20 +21,24 @@ public class ContratService {
 
     private final ContratRepository contratRepository;
     private final ReservationRepository reservationRepository;
+    private final ContratMapper contratMapper;
 
-    public ContratService(ContratRepository contratRepository, ReservationRepository reservationRepository) {
+    public ContratService(ContratRepository contratRepository,
+                          ReservationRepository reservationRepository,
+                          ContratMapper contratMapper) {
         this.contratRepository = contratRepository;
         this.reservationRepository = reservationRepository;
+        this.contratMapper = contratMapper;
     }
 
     public List<ContratResponseDTO> findAll() {
         return contratRepository.findAll().stream()
-                .map(ContratResponseDTO::from)
+                .map(contratMapper::toResponse)
                 .toList();
     }
 
     public ContratResponseDTO findById(Long id) {
-        return ContratResponseDTO.from(getEntity(id));
+        return contratMapper.toResponse(getEntity(id));
     }
 
     @Transactional
@@ -43,11 +48,11 @@ public class ContratService {
             throw new ConflictException("Un contrat existe déjà pour cette réservation");
         }
 
-        Contrat contrat = new Contrat();
-        apply(contrat, dto, reservation);
+        Contrat contrat = contratMapper.toEntity(dto);
+        contrat.setReservation(reservation);
         Contrat saved = contratRepository.save(contrat);
         reservation.setContrat(saved);
-        return ContratResponseDTO.from(saved);
+        return contratMapper.toResponse(saved);
     }
 
     @Transactional
@@ -57,8 +62,8 @@ public class ContratService {
             throw new BusinessRuleException("La réservation d'un contrat ne peut pas être modifiée");
         }
 
-        apply(contrat, dto, contrat.getReservation());
-        return ContratResponseDTO.from(contratRepository.save(contrat));
+        contratMapper.updateEntity(dto, contrat);
+        return contratMapper.toResponse(contratRepository.save(contrat));
     }
 
     @Transactional
@@ -74,12 +79,5 @@ public class ContratService {
     private Reservation getReservation(Long id) {
         return reservationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Reservation", id));
-    }
-
-    private void apply(Contrat contrat, ContratRequestDTO dto, Reservation reservation) {
-        contrat.setDateSignature(dto.dateSignature());
-        contrat.setMontantTotal(dto.montantTotal());
-        contrat.setValide(dto.valide());
-        contrat.setReservation(reservation);
     }
 }

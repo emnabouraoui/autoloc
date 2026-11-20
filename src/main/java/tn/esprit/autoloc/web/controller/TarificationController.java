@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.autoloc.service.tarification.TarificationService;
 import tn.esprit.autoloc.web.dto.TarificationRequestDTO;
 import tn.esprit.autoloc.web.dto.TarificationResponseDTO;
+import tn.esprit.autoloc.web.mapper.TarificationMapper;
 
 import java.util.Set;
 
@@ -17,9 +18,12 @@ import java.util.Set;
 public class TarificationController {
 
     private final TarificationService tarificationService;
+    private final TarificationMapper tarificationMapper;
 
-    public TarificationController(TarificationService tarificationService) {
+    public TarificationController(TarificationService tarificationService,
+                                  TarificationMapper tarificationMapper) {
         this.tarificationService = tarificationService;
+        this.tarificationMapper = tarificationMapper;
     }
 
     @PostMapping("/calculer")
@@ -29,12 +33,7 @@ public class TarificationController {
                 dto.tarifJournalier().doubleValue(),
                 dto.jours()
         );
-        return new TarificationResponseDTO(
-                dto.type(),
-                dto.tarifJournalier(),
-                dto.jours(),
-                montant
-        );
+        return tarificationMapper.toResponse(dto, montant);
     }
 
     @GetMapping("/types")

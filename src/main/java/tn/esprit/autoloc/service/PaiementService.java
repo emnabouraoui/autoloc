@@ -9,6 +9,7 @@ import tn.esprit.autoloc.repository.PaiementRepository;
 import tn.esprit.autoloc.web.dto.PaiementRequestDTO;
 import tn.esprit.autoloc.web.dto.PaiementResponseDTO;
 import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.PaiementMapper;
 
 import java.util.List;
 
@@ -18,36 +19,41 @@ public class PaiementService {
 
     private final PaiementRepository paiementRepository;
     private final ContratRepository contratRepository;
+    private final PaiementMapper paiementMapper;
 
-    public PaiementService(PaiementRepository paiementRepository, ContratRepository contratRepository) {
+    public PaiementService(PaiementRepository paiementRepository,
+                           ContratRepository contratRepository,
+                           PaiementMapper paiementMapper) {
         this.paiementRepository = paiementRepository;
         this.contratRepository = contratRepository;
+        this.paiementMapper = paiementMapper;
     }
 
     public List<PaiementResponseDTO> findAll() {
         return paiementRepository.findAll().stream()
-                .map(PaiementResponseDTO::from)
+                .map(paiementMapper::toResponse)
                 .toList();
     }
 
     public PaiementResponseDTO findById(Long id) {
-        return PaiementResponseDTO.from(getEntity(id));
+        return paiementMapper.toResponse(getEntity(id));
     }
 
     @Transactional
     public PaiementResponseDTO create(PaiementRequestDTO dto) {
         Contrat contrat = getContrat(dto.contratId());
-        Paiement paiement = new Paiement();
-        apply(paiement, dto, contrat);
-        return PaiementResponseDTO.from(paiementRepository.save(paiement));
+        Paiement paiement = paiementMapper.toEntity(dto);
+        paiement.setContrat(contrat);
+        return paiementMapper.toResponse(paiementRepository.save(paiement));
     }
 
     @Transactional
     public PaiementResponseDTO update(Long id, PaiementRequestDTO dto) {
         Paiement paiement = getEntity(id);
         Contrat contrat = getContrat(dto.contratId());
-        apply(paiement, dto, contrat);
-        return PaiementResponseDTO.from(paiementRepository.save(paiement));
+        paiementMapper.updateEntity(dto, paiement);
+        paiement.setContrat(contrat);
+        return paiementMapper.toResponse(paiementRepository.save(paiement));
     }
 
     @Transactional
@@ -63,12 +69,5 @@ public class PaiementService {
     private Contrat getContrat(Long id) {
         return contratRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Contrat", id));
-    }
-
-    private void apply(Paiement paiement, PaiementRequestDTO dto, Contrat contrat) {
-        paiement.setMontant(dto.montant());
-        paiement.setDatePaiement(dto.datePaiement());
-        paiement.setModePaiement(dto.modePaiement());
-        paiement.setContrat(contrat);
     }
 }
