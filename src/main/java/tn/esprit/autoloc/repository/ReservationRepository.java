@@ -9,6 +9,7 @@ import tn.esprit.autoloc.domain.StatutReservation;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 
 @Repository
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
@@ -38,4 +39,18 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
                                    @Param("dateFin") LocalDate dateFin,
                                    @Param("statuts") Collection<StatutReservation> statuts,
                                    @Param("excludeId") Long excludeId);
+
+    // Partie V - Dates, valeurs nulles et booléens
+    @Query("""
+            select r from Reservation r
+            where r.client.idClient = :idClient
+            """)
+    List<Reservation> getReservationsByClient(@Param("idClient") Long idClient);
+
+    @Query("""
+            select r.client.idClient, count(r)
+            from Reservation r
+            group by r.client.idClient
+            """)
+    List<Object[]> countReservationsByClient();
 }
